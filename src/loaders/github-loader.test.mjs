@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { globToRegex, parseFrontmatter } from './github-loader.mjs';
+import { globToRegex, parseDataWithSource, parseFrontmatter } from './github-loader.mjs';
 
 describe('globToRegex', () => {
   describe('** wildcard', () => {
@@ -106,5 +106,22 @@ describe('parseFrontmatter', () => {
     const { data, body } = parseFrontmatter(content);
     expect(data.title).toBe('No Body');
     expect(body).toBe('');
+  });
+});
+
+describe('parseDataWithSource', () => {
+  it('returns the parsed data when validation passes', async () => {
+    const parseData = async ({ data }) => ({ ...data, parsed: true });
+    await expect(parseDataWithSource(parseData, { id: 'a', data: { title: 'T' } }, 'owner/repo:docs/a.md')).resolves.toEqual({ title: 'T', parsed: true });
+  });
+
+  it('names the source repo, path and entry id when validation fails', async () => {
+    const schemaError = new Error('title: Required');
+    const parseData = async () => {
+      throw schemaError;
+    };
+    const promise = parseDataWithSource(parseData, { id: 'homelab/updates', data: {} }, 'owner/repo:docs/updates.md');
+    await expect(promise).rejects.toThrow('Invalid frontmatter in owner/repo:docs/updates.md (entry "homelab/updates"): title: Required');
+    await expect(promise).rejects.toHaveProperty('cause', schemaError);
   });
 });
