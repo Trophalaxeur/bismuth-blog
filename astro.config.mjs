@@ -14,7 +14,9 @@ export default defineConfig({
 	site: 'https://flefevre.fr',
 	integrations: [
 		starlight({
-			title: 'Docs — flefevre.fr',
+			// One key per locale: a plain string is keyed under Starlight's built-in 'en' before the
+			// Astro i18n config (defaultLocale 'fr') is applied, so fr pages rendered "| undefined".
+			title: { fr: 'Docs — flefevre.fr', en: 'Docs — flefevre.fr' },
 			customCss: ['./src/styles/starlight.css'],
 			components: {
 				// Docs are intentionally EN-only — the "not yet translated" banner is misleading
