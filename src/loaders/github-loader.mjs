@@ -178,6 +178,16 @@ export function parseFrontmatter(content) {
   return { data, body: match[2] };
 }
 
+// Schema errors only name the entry id (e.g. "homelab/updates"); prefix the source repo and path so a
+// failing remote file can be found without reverse-engineering idPrefix/stripPrefix.
+export async function parseDataWithSource(parseData, { id, data }, source) {
+  try {
+    return await parseData({ id, data });
+  } catch (err) {
+    throw new Error(`Invalid frontmatter in ${source} (entry "${id}"): ${err.message}`, { cause: err });
+  }
+}
+
 // Converts a glob pattern to a RegExp. Supports **, *, {a,b} — sufficient for our path patterns.
 export function globToRegex(pattern) {
   let result = '';
@@ -276,7 +286,7 @@ async function loadLocalSource({ base, pathPattern, idPrefix = '', stripExtensio
 
     const raw = readFileSync(join(absBase, relPath), 'utf8');
     const { data, body } = parseFrontmatter(raw);
-    const parsed = await parseData({ id, data });
+    const parsed = await parseDataWithSource(parseData, { id, data }, `${base}/${relPath}`);
 
     const d2Map = {};
     const d2Links = [...body.matchAll(/\[[^\]]*\]\(([^)]+\.d2)\)/g)].map((m) => m[1]);
@@ -373,7 +383,7 @@ export function githubLoader(sources) {
 
           const raw = await fetchContent(repo, file.path, token);
           const { data, body } = parseFrontmatter(raw);
-          const parsed = await parseData({ id, data });
+          const parsed = await parseDataWithSource(parseData, { id, data }, `${repo}:${file.path}`);
 
           // Compile any .d2 diagrams linked from this file before running the pipeline.
           const d2Map = {};
